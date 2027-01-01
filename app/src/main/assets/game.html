@@ -2,10 +2,10 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>انتقام از جاهد</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100d1c;color:#fff;font-family:Tahoma,Arial;touch-action:none}
-#game{display:block;width:100vw;height:100vh;image-rendering:pixelated}.hud{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;font-weight:bold;font-size:clamp(16px,3vw,24px);text-shadow:2px 3px 4px #000;pointer-events:none}
+#game{display:block;width:100vw;height:100vh;image-rendering:pixelated}.hud{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;font-weight:bold;font-size:clamp(16px,3vw,24px);text-shadow:3px 3px #000;pointer-events:none}.bossHud{position:absolute;top:10px;left:34%;width:32%;text-align:center;font:bold clamp(18px,3.5vw,34px) monospace;color:#ff3838;text-shadow:3px 3px #000;pointer-events:none}.bossTrack{height:17px;margin-top:3px;border:4px solid #eee;background:#171018;box-shadow:2px 3px #000}.bossFill{height:100%;width:100%;background:#e51d27}
 .controls{position:absolute;bottom:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:end}.group{display:flex;gap:12px}.btn{touch-action:none;pointer-events:auto;min-width:66px;height:62px;border:2px solid #ffffff99;border-radius:18px;background:#171729bb;color:white;font-size:24px;font-weight:bold;box-shadow:0 4px 0 #0008}.btn:active{background:#a32d50}.panel{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#080b19f5 0 4px,#10152bf5 4px 8px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;border:8px solid #5a3554;box-shadow:inset 0 0 0 5px #e7a83c}.panel h1{color:#ffd34e;font-family:monospace;font-size:clamp(30px,7vw,54px);text-shadow:4px 4px #a52b45,7px 7px #000;letter-spacing:1px}.panel p{max-width:650px;line-height:2;font-family:monospace;font-size:clamp(15px,2.8vw,19px);color:#e8f2ff}.mainbtn{padding:14px 38px;border:4px solid #ffe28a;border-radius:0;background:#b52d50;color:white;font-family:monospace;font-size:20px;font-weight:bold;box-shadow:5px 5px #54213c}.mainbtn:active{transform:translate(3px,3px);box-shadow:2px 2px #54213c}.hidden{display:none}#toast{position:absolute;top:22%;width:100%;text-align:center;font-size:clamp(18px,4vw,34px);font-weight:bold;color:#fff;text-shadow:2px 3px #a00;pointer-events:none}
 </style></head><body>
-<canvas id="game"></canvas><div class="hud"><span id="level">مرحله ۱ از ۲۰</span><span id="coins">سکه: ۰</span></div><div id="toast"></div>
+<canvas id="game"></canvas><div class="hud"><span id="level">مرحله ۱ از ۲۰</span><span id="coins">سکه: ۰</span></div><div id="toast"></div><div class="bossHud hidden" id="bossHud">BOSS<div class="bossTrack"><div class="bossFill" id="bossFill"></div></div></div>
 <button class="btn" id="pause" style="position:absolute;top:58px;right:14px;min-width:54px;height:48px">Ⅱ</button><div class="controls"><div class="group"><button class="btn" id="left">◀</button><button class="btn" id="right">▶</button></div><div class="group"><button class="btn" id="jump">پرش ⬆</button></div></div>
 <div class="panel" id="menu"><h1>انتقام از جاهد</h1><p>ماجراجویی پیکسلی! از سکوها بپر، سکه‌ها را جمع کن و از رودخانه‌های مواد مذاب عبور کن.<br>۲۰ مرحله؛ نبرد نهایی با جاهد در مرحلهٔ آخر!</p><button class="mainbtn" id="start">▶ شروع بازی</button><p style="color:#e9a64a;font-size:13px">PIXEL QUEST • 16-BIT EDITION</p></div>
 <div class="panel hidden" id="pausepanel"><h1>بازی متوقف شد</h1><p>هر وقت آماده بودی، ادامه بده.</p><button class="mainbtn" id="resume">ادامه بازی</button><button class="mainbtn" id="quit" style="margin-top:12px;background:#444">بازگشت به منو</button></div><div class="panel hidden" id="end"><h1 id="endtitle">آفرین!</h1><p id="endtext"></p><button class="mainbtn" id="next">ادامه</button></div>
@@ -14,7 +14,7 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=i
 function resize(){W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
 let stage=1,totalCoins=0,camera=0,player,platforms=[],coins=[],books=[],lava=[],boss=null,keys={l:false,r:false,j:false},playing=false,ended=false,finishX=0,toastTimer=0,lastJump=false;
 function say(t){const el=document.getElementById('toast');el.textContent=t;toastTimer=105}
-function buildStage(){camera=0;document.getElementById('pausepanel').classList.add('hidden');const floor=H-58;player={x:55,y:floor-52,w:38,h:52,vx:0,vy:0,on:false,inv:0};lava=[];for(let n=0;n<5;n++)lava.push({x:W*(1.35+n*1.18),y:floor+5,w:W*.34,h:58});platforms=[];let groundStart=0;for(const pit of lava){platforms.push({x:groundStart,y:floor,w:pit.x-groundStart,h:58,ground:true});groundStart=pit.x+pit.w}platforms.push({x:groundStart,y:floor,w:W*8-groundStart,h:58,ground:true});finishX=W*7.4;coins=[];books=[];for(let i=0;i<18;i++){let x=W*.75+i*W*.34,y=floor-75-(i%3)*32;platforms.push({x,y,w:W*.19,h:18});for(let j=0;j<3;j++)coins.push({x:x+22+j*25,y:y-30,taken:false})}boss=stage===20?{x:finishX-210,y:floor-100,w:65,h:90,hp:8,t:0}:null;document.getElementById('level').textContent='مرحله '+stage+' از ۲۰';document.getElementById('coins').textContent='سکه: '+totalCoins}
+function buildStage(){camera=0;document.getElementById('pausepanel').classList.add('hidden');const floor=H-58;player={x:55,y:floor-52,w:38,h:52,vx:0,vy:0,on:false,inv:0};lava=[];for(let n=0;n<5;n++)lava.push({x:W*(1.35+n*1.18),y:floor+5,w:W*.34,h:58});platforms=[];let groundStart=0;for(const pit of lava){platforms.push({x:groundStart,y:floor,w:pit.x-groundStart,h:58,ground:true});groundStart=pit.x+pit.w}platforms.push({x:groundStart,y:floor,w:W*8-groundStart,h:58,ground:true});finishX=W*7.4;coins=[];books=[];for(let i=0;i<18;i++){let x=W*.75+i*W*.34,y=floor-75-(i%3)*32;platforms.push({x,y,w:W*.19,h:18});for(let j=0;j<3;j++)coins.push({x:x+22+j*25,y:y-30,taken:false})}boss=stage===20?{x:finishX-300,y:floor-270,w:245,h:270,hp:8,t:0}:null;document.getElementById('bossHud').classList.toggle('hidden',!boss);document.getElementById('level').textContent='مرحله '+stage+' از ۲۰';document.getElementById('coins').textContent='سکه: '+totalCoins}
 function start(){document.getElementById('menu').classList.add('hidden');document.getElementById('pausepanel').classList.add('hidden');buildStage();playing=true;requestAnimationFrame(loop)}
 function pauseGame(){if(!playing)return;playing=false;document.getElementById('pausepanel').classList.remove('hidden')}
 document.getElementById('pause').onclick=pauseGame;
@@ -40,7 +40,7 @@ if(boss){boss.t++;if(boss.t%100===0){books.push({x:boss.x-5,y:boss.y+25,vx:-5.3,
 for(const b of books){b.x+=b.vx;b.y+=b.vy;b.vy+=.2;if(player.inv===0&&Math.abs(b.x-player.x)<28&&Math.abs(b.y-player.y)<34){player.x=Math.max(camera+35,player.x-75);player.vy=-5;player.inv=65;say('کتاب بهت خورد!')}}
 books=books.filter(b=>b.x>camera-80&&b.y<H+60);
 if(player.x+player.w>boss.x&&player.x<boss.x+boss.w&&player.y+player.h>boss.y&&player.y<boss.y+boss.h){if(player.vy>0&&player.y+player.h<boss.y+35){boss.hp--;player.vy=-10;say('ضربه خورد!')}else if(player.inv===0){player.x-=65;player.vy=-4;player.inv=50}}
-if(boss.hp<=0){showEnd('پیروزی!','جاهد شکست خورد؛ تو بازی را تمام کردی!',true);return}
+document.getElementById('bossFill').style.width=(boss.hp/8*100)+'%';if(boss.hp<=0){showEnd('پیروزی!','جاهد شکست خورد؛ تو بازی را تمام کردی!',true);return}
 }
 if(player.x>finishX-35){if(stage===20&&boss&&boss.hp>0){player.x=finishX-100;say('اول جاهد را شکست بده!')}else if(stage===20)showEnd('پیروزی!','مرحله آخر را تمام کردی. آفرین!',true);else showEnd('مرحله کامل شد','آفرین! آماده مرحله بعدی هستی.',false)}
 }
@@ -50,10 +50,35 @@ const heroRows=[
 function drawHero(x,y){const bob=player.on?Math.round(Math.sin(Date.now()/75)*1):0;pixelSprite(x-3,y+bob,2,heroRows,{'0':'#382018','1':'#e9b18a','2':'#4b261c','3':'#ffffff','4':'#c82c26','5':'#2476d2','6':'#e9b18a','7':'#26375e','8':'#f0c34a'})}
 const bossRows=[
 ".....000000000000.....","...0000000000000000...","..000111111111110000..",".00011111111111110000.","0001111111111111111000","0001122222222222111000","0001123322222332111000","0001123322222332111000","0001122222222222111000",".0011112222221111100..","..011111111111111100..","...155555555555551....","..15555555555555551...","..15555555555555551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..15556666666665551...","..17777......77771....","..17777......77771....","..88888......88888....","..88888......88888...."];
-function drawBoss(x,y){pixelSprite(x,y,3,bossRows,{'0':'#17131d','1':'#d9a17c','2':'#3b211b','3':'#ffffff','5':'#292a3c','6':'#e2e2e2','7':'#29243b','8':'#a52d36'})}
+function drawBoss(x,y){
+const s=7;ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(s,s);
+const blocks=[
+[10,0,25,5,'#25202a'],[7,3,31,6,'#51434a'],[5,7,35,5,'#b5a09a'],[3,12,39,7,'#d0a18b'],
+[5,19,35,5,'#c88c76'],[8,24,29,5,'#9d695e'],[9,14,8,4,'#17131c'],[25,14,9,4,'#17131c'],
+[8,13,11,2,'#17131c'],[24,13,11,2,'#17131c'],[18,18,5,8,'#b77a68'],[15,26,12,3,'#28191a'],
+[12,24,7,3,'#3a2020'],[24,24,7,3,'#3a2020'],[2,31,41,19,'#17151d'],[7,29,31,6,'#282431'],
+[0,34,12,11,'#17151d'],[34,34,12,11,'#17151d'],[4,32,9,8,'#c58d78'],[35,32,9,8,'#c58d78'],
+[7,39,7,5,'#b77b68'],[35,39,7,5,'#b77b68'],[13,35,20,5,'#353044'],[15,40,16,9,'#17151d'],
+[8,49,13,4,'#111018'],[26,49,13,4,'#111018']
+];
+for(const a of blocks){ctx.fillStyle=a[4];ctx.fillRect(a[0],a[1],a[2],a[3])}
+ctx.fillStyle='#eee';ctx.fillRect(8,14,12,2);ctx.fillRect(24,14,12,2);
+ctx.fillStyle='#16121a';ctx.fillRect(10,16,8,3);ctx.fillRect(26,16,8,3);
+ctx.fillStyle='#d8d2d4';ctx.fillRect(7,12,13,2);ctx.fillRect(24,12,13,2);
+ctx.fillStyle='#ded5d2';ctx.fillRect(19,19,3,8);
+ctx.fillStyle='#21171a';ctx.fillRect(15,29,15,3);
+ctx.fillStyle='#eee';ctx.fillRect(19,29,7,1);
+ctx.restore();
+}
 function draw(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#17152e');g.addColorStop(.65,'#48203d');g.addColorStop(1,'#8b2947');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-ctx.fillStyle='#ff5b62';ctx.beginPath();ctx.arc(W-125,115,58,0,Math.PI*2);ctx.fill();
-for(let layer=0;layer<2;layer++){ctx.fillStyle=layer?'#24172b':'#302039';let shift=(camera*(layer?.12:.2))%190;for(let i=-1;i<Math.ceil(W/190)+2;i++){let x=i*190-shift;ctx.beginPath();ctx.moveTo(x,H-105);ctx.lineTo(x+85,H-(layer?245:190));ctx.lineTo(x+190,H-105);ctx.closePath();ctx.fill();ctx.fillStyle='#4a2638';for(let k=0;k<4;k++)ctx.fillRect(x+65+k*28,H-(layer?205:160),12,5);ctx.fillStyle=layer?'#24172b':'#302039'}}
+// قلعهٔ سنگی و پنجرهٔ ماه سرخ
+ctx.fillStyle='#25152d';ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#3b2441';for(let y=0;y<H-100;y+=42){for(let x=-((camera*.18)%92);x<W+100;x+=92){ctx.fillRect(x,y,88,37);ctx.strokeStyle='#1b1226';ctx.lineWidth=4;ctx.strokeRect(x,y,88,37)}}
+ctx.fillStyle='#4b344f';for(let x=0;x<W;x+=Math.max(130,W*.16)){ctx.fillRect(x,75,42,H-150);ctx.fillStyle='#66506a';ctx.fillRect(x-8,75,58,13);ctx.fillRect(x-5,88,52,8);ctx.fillStyle='#4b344f'}
+const wx=W*.30,wy=H*.19;ctx.fillStyle='#100d20';ctx.fillRect(wx,wy, W*.17,H*.39);ctx.beginPath();ctx.arc(wx+W*.085,wy,W*.085,Math.PI,0);ctx.fill();ctx.fillStyle='#b51c37';ctx.beginPath();ctx.arc(wx+W*.085,wy+H*.14,Math.min(W*.075,H*.15),0,Math.PI*2);ctx.fill();ctx.fillStyle='#4a1d37';for(let k=0;k<6;k++)ctx.fillRect(wx+k*W*.026,wy+H*.25+(k%2)*10,18,18);
+for(const side of [W*.035,W*.90]){ctx.fillStyle='#8d172e';ctx.beginPath();ctx.moveTo(side,125);ctx.lineTo(side+W*.09,125);ctx.lineTo(side+W*.085,285);ctx.lineTo(side+W*.045,320);ctx.lineTo(side+W*.005,285);ctx.closePath();ctx.fill();ctx.fillStyle='#160f20';ctx.fillRect(side+W*.025,160,W*.04,55);ctx.fillStyle='#d5a13e';ctx.fillRect(side+W*.04,225,8,8)}
+for(const tx of [W*.15,W*.82]){ctx.fillStyle='#777078';ctx.fillRect(tx-12,H*.43,24,38);ctx.fillStyle='#ff4a13';ctx.beginPath();ctx.moveTo(tx-22,H*.43);ctx.lineTo(tx-12,H*.34);ctx.lineTo(tx,H*.39);ctx.lineTo(tx+12,H*.33);ctx.lineTo(tx+22,H*.43);ctx.fill();ctx.fillStyle='#ffd34c';ctx.fillRect(tx-7,H*.38,14,22)}
+
 for(const pit of lava){let x=pit.x-camera;if(x>-pit.w&&x<W){ctx.fillStyle='#421522';ctx.fillRect(x,pit.y-7,pit.w,pit.h+12);ctx.fillStyle='#ff4a16';ctx.fillRect(x,pit.y,pit.w,18);ctx.fillStyle='#ffb52e';for(let q=0;q<pit.w;q+=24){let wave=Math.sin(Date.now()/140+q*.08)*5;ctx.fillRect(x+q,pit.y+wave,18,7)}ctx.fillStyle='#ff6b18';for(let q=12;q<pit.w;q+=48)ctx.fillRect(x+q,pit.y+22+Math.sin(Date.now()/180+q)*5,8,5)}}
 for(const p of platforms){let x=p.x-camera;if(x<-200||x>W+200)continue;ctx.fillStyle='#9b4b27';ctx.fillRect(x,p.y,p.w,p.h);ctx.fillStyle='#42b83d';ctx.fillRect(x,p.y,p.w,10);ctx.fillStyle='#78e34e';ctx.fillRect(x,p.y,p.w,3);ctx.strokeStyle='#512b28';ctx.lineWidth=2;for(let j=0;j<p.w;j+=34){ctx.strokeRect(x+j,p.y+10,34,p.h-10);ctx.beginPath();ctx.moveTo(x+j+17,p.y+10);ctx.lineTo(x+j+17,p.y+p.h);ctx.stroke()}}
 for(const q of coins){if(q.taken)continue;let x=q.x-camera;ctx.fillStyle='#ffd447';ctx.beginPath();ctx.arc(x,q.y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0a0';ctx.stroke()}
